@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قيملي — تقييم الموبايلات بالذكاء الاصطناعي</title>
+  <style>
+    :root {
+      --bg: #0e0a0c;
+      --card: rgba(28, 20, 24, 0.92);
+      --accent: #9e2a4b;
+      --accent-light: #c43e65;
+      --text: #f3ecee;
+      --muted: #b5a3aa;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: radial-gradient(circle at top right, #2a1019, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 480px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 18px; }
+    header h1 { margin: 0; font-size: 1.8rem; color: #fff; }
+    header p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: var(--muted); }
+    select, input[type="password"], input[type="range"] {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1a1216;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .switch-row:last-of-type { border-bottom: none; }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent-light); }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+      color: #fff;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; }
+    .result-box {
+      background: rgba(158, 42, 75, 0.14);
+      border: 1px solid rgba(196, 62, 101, 0.35);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+    .price-range { font-size: 1.35rem; font-weight: bold; color: #ff9cb8; text-align: center; margin-bottom: 8px; }
+    .history-item { font-size: 0.88rem; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>قيملي</h1>
+      <p>اعرف سعر موبايلك العادل في السوق المصري فوراً</p>
+    </header>
+
+    <div class="card">
+      <label for="model">موديل الموبايل</label>
+      <select id="model">
+        <option value="64000">iPhone 15 Pro Max (256GB)</option>
+        <option value="34000" selected>iPhone 14 (128GB)</option>
+        <option value="26500">iPhone 13 (128GB)</option>
+        <option value="56000">Galaxy S24 Ultra (256GB)</option>
+        <option value="17500">Galaxy A55 (256GB)</option>
+        <option value="12500">Redmi Note 13 Pro (256GB)</option>
+      </select>
+
+      <label for="battery">صحة البطارية: <span id="batteryVal">88%</span></label>
+      <input type="range" id="battery" min="60" max="100" value="88" oninput="batteryVal.textContent = this.value + '%'" />
+
+      <div class="switch-row">
+        <span>تم فتحه للصيانة سابقاً</span>
+        <input type="checkbox" id="opened" />
+      </div>
+      <div class="switch-row">
+        <span>يوجد كسر أو شرخ في الشاشة</span>
+        <input type="checkbox" id="cracked" />
+      </div>
+      <div class="switch-row">
+        <span>العلبة والشاحن الأصلي متوفران</span>
+        <input type="checkbox" id="box" checked />
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="apiKey">مفتاح Gemini API (اختياري للتحليل الذكي)</label>
+      <input type="password" id="apiKey" placeholder="اتركه فارغاً للحساب الفوري" />
+      <button id="calcBtn" onclick="evaluatePhone()">احسب السعر الآن</button>
+      <div id="result" class="result-box" style="display:none;"></div>
+    </div>
+
+    <div class="card" id="historyCard" style="display:none;">
+      <label>آخر التقييمات المحفوظة</label>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const historyList = document.getElementById('historyList');
+    const historyCard = document.getElementById('historyCard');
+
+    function renderHistory() {
+      const items = JSON.parse(localStorage.getItem('qayemli_history') || '[]');
+      if (!items.length) return;
+      historyCard.style.display = 'block';
+      historyList.innerHTML = items.map(i => `<div class="history-item">${i}</div>`).join('');
+    }
+
+    async function evaluatePhone() {
+      const btn = document.getElementById('calcBtn');
+      const resultDiv = document.getElementById('result');
+      const modelSelect = document.getElementById('model');
+      const modelName = modelSelect.options[modelSelect.selectedIndex].text;
+      let price = Number(modelSelect.value);
+      const battery = Number(document.getElementById('battery').value);
+      const opened = document.getElementById('opened').checked;
+      const cracked = document.getElementById('cracked').checked;
+      const hasBox = document.getElementById('box').checked;
+      const apiKey = document.getElementById('apiKey').value.trim();
+
+      if (battery < 80) price *= 0.82;
+      else if (battery < 88) price *= 0.92;
+      if (opened) price *= 0.80;
+      if (cracked) price *= 0.65;
+      if (!hasBox) price *= 0.94;
+
+      const est = Math.round(price / 500) * 500;
+      const minP = Math.round((est * 0.93) / 500) * 500;
+      const maxP = Math.round((est * 1.07) / 500) * 500;
+
+      btn.disabled = true;
+      btn.textContent = 'جاري التقييم...';
+
+      let note = 'تم الحساب بناءً على متوسط أسعار السوق المصري وحالة الجهاز.';
+      if (apiKey) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: `قيّم موبايل ${modelName} في السوق المصري. البطارية ${battery}%، فُتح للصيانة: ${opened ? 'نعم' : 'لا'}، كسر شاشة: ${cracked ? 'نعم' : 'لا'}، مشتملات كاملة: ${hasBox ? 'نعم' : 'لا'}. السعر المقترح ${est} ج.م. اكتب نصيحة قصيرة بالعربية في 3 نقاط.`
+                }]
+              }]
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            note = data.candidates?.[0]?.content?.parts?.[0]?.text || note;
+          }
+        } catch (e) {}
+      }
+
+      resultDiv.style.display = 'block';
+      resultDiv.innerHTML = `<div class="price-range">${minP.toLocaleString()} - ${maxP.toLocaleString()} ج.م</div>${note}`;
+
+      const items = JSON.parse(localStorage.getItem('qayemli_history') || '[]');
+      items.unshift(`${modelName} • ${minP.toLocaleString()} - ${maxP.toLocaleString()} ج.م`);
+      localStorage.setItem('qayemli_history', JSON.stringify(items.slice(0, 8)));
+      renderHistory();
+
+      btn.disabled = false;
+      btn.textContent = 'احسب السعر الآن';
+    }
+
+    renderHistory();
+  </script>
+</body>
+</html>
