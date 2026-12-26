@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -34,7 +34,7 @@
       margin-bottom: 14px;
     }
     label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: var(--muted); }
-    select, input[type="password"], input[type="text"], input[type="number"], textarea, input[type="range"] {
+    select, input[type="password"], input[type="text"], input[type="file"], textarea, input[type="range"] {
       width: 100%;
       padding: 11px;
       border-radius: 10px;
@@ -44,7 +44,40 @@
       font-size: 0.95rem;
       margin-bottom: 12px;
     }
-    textarea { min-height: 82px; resize: vertical; }
+    textarea { min-height: 88px; resize: vertical; }
+    .storage-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .storage-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1a1216;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .storage-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+      border-color: transparent;
+      color: #fff;
+    }
+    .preview-box {
+      display: none;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+    }
     .switch-row {
       display: flex;
       justify-content: space-between;
@@ -54,7 +87,7 @@
     }
     .switch-row:last-of-type { border-bottom: none; }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent-light); }
-    button {
+    button.main-btn {
       width: 100%;
       padding: 14px;
       border: none;
@@ -73,40 +106,51 @@
       padding: 14px;
       margin-top: 12px;
       white-space: pre-line;
-      line-height: 1.6;
+      line-height: 1.65;
     }
-    .price-range { font-size: 1.35rem; font-weight: bold; color: #ff9cb8; text-align: center; margin-bottom: 8px; }
+    .price-range { font-size: 1.25rem; font-weight: bold; color: #ff9cb8; text-align: center; margin-bottom: 8px; }
     .history-item { font-size: 0.88rem; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .row-inline { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .row-inline input[type="checkbox"] { margin: 0; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>قيملي</h1>
-      <p>اعرف سعر موبايلك العادل في السوق المصري فوراً</p>
+      <p>تقييم الموبايلات بالذكاء الاصطناعي والصور</p>
     </header>
 
     <div class="card">
-      <label for="model">موديل الموبايل</label>
-      <select id="model" onchange="toggleCustomModel()">
-        <option value="64000">iPhone 15 Pro Max (256GB)</option>
-        <option value="34000" selected>iPhone 14 (128GB)</option>
-        <option value="26500">iPhone 13 (128GB)</option>
-        <option value="56000">Galaxy S24 Ultra (256GB)</option>
-        <option value="17500">Galaxy A55 (256GB)</option>
-        <option value="12500">Redmi Note 13 Pro (256GB)</option>
-        <option value="custom">موديل آخر (إدخال يدوي)</option>
-      </select>
+      <label for="modelName">اسم الموديل (كتابة حرة)</label>
+      <input type="text" id="modelName" placeholder="مثال: iPhone 14 Pro أو Galaxy S24 Ultra أو Poco X6" />
 
-      <div id="customModelBox" style="display:none;">
-        <label for="customName">اسم الموديل والسعة</label>
-        <input type="text" id="customName" placeholder="مثال: iPhone 13 Pro 128GB أو Poco X6 Pro" />
-        <label for="customBasePrice">سعر استرشادي لحالة ممتازة (ج.م)</label>
-        <input type="number" id="customBasePrice" placeholder="مثال: 32000" min="1000" step="500" />
+      <label>المساحة التخزينية (اختر مساحة)</label>
+      <div class="storage-grid" id="storageGrid">
+        <button type="button" class="storage-btn" data-val="64GB">64GB</button>
+        <button type="button" class="storage-btn active" data-val="128GB">128GB</button>
+        <button type="button" class="storage-btn" data-val="256GB">256GB</button>
+        <button type="button" class="storage-btn" data-val="512GB">512GB</button>
+        <button type="button" class="storage-btn" data-val="1TB">1TB</button>
+        <button type="button" class="storage-btn" data-val="custom">أخرى</button>
+      </div>
+      <input type="text" id="customStorage" placeholder="اكتب المساحة يدوياً (مثال: 32GB أو 128/8GB)" style="display:none;" />
+
+      <label for="phoneImage">صورة الجهاز (اختياري — لتحليل الشاشة والفريم)</label>
+      <input type="file" id="phoneImage" accept="image/*" capture="environment" onchange="handleImageChange(event)" />
+      <div class="preview-box" id="previewBox">
+        <img id="previewImg" alt="معاينة صورة الجهاز" />
       </div>
 
+      <label for="taxStatus">الموقف الضريبي / الحالة التجارية</label>
+      <select id="taxStatus">
+        <option value="خالص الضريبة / ضمان محلي">خالص الضريبة / ضمان محلي</option>
+        <option value="عليه ضريبة أو غير مؤكد">عليه ضريبة أو غير مؤكد</option>
+        <option value="كسر زيرو">كسر زيرو</option>
+      </select>
+
       <label for="battery">صحة البطارية: <span id="batteryVal">88%</span></label>
-      <input type="range" id="battery" min="60" max="100" value="88" oninput="batteryVal.textContent = this.value + '%'" />
+      <input type="range" id="battery" min="50" max="100" value="88" oninput="batteryVal.textContent = this.value + '%'" />
 
       <div class="switch-row">
         <span>تم فتحه للصيانة سابقاً</span>
@@ -121,118 +165,175 @@
         <input type="checkbox" id="box" checked />
       </div>
 
-      <label for="conditionNotes" style="margin-top:12px;">شرح إضافي لحالة الجهاز</label>
-      <textarea id="conditionNotes" placeholder="اكتب أي تفاصيل: خطوط في الشاشة، بطارية متغيرة، Face ID لا يعمل، خدوش في الفريم..."></textarea>
+      <label for="conditionNotes" style="margin-top:12px;">شرح حالة الجهاز</label>
+      <textarea id="conditionNotes" placeholder="اكتب أي تفاصيل: خطوط في الشاشة، بطارية متغيرة، Face ID لا يعمل، خدوش..."></textarea>
     </div>
 
     <div class="card">
-      <label for="apiKey">مفتاح Gemini API (اختياري للتحليل الذكي)</label>
-      <input type="password" id="apiKey" placeholder="اتركه فارغاً للحساب الفوري" />
-      <button id="calcBtn" onclick="evaluatePhone()">احسب السعر الآن</button>
+      <label for="apiKey">مفتاح Gemini API (مطلوب للتقييم)</label>
+      <input type="password" id="apiKey" placeholder="AIza..." />
+      <div class="row-inline">
+        <input type="checkbox" id="saveKey" checked />
+        <label for="saveKey" style="margin:0;">حفظ المفتاح محلياً على هذا الجهاز فقط</label>
+      </div>
+      <button type="button" class="main-btn" id="calcBtn" onclick="evaluateWithAI()">قيّم بالذكاء الاصطناعي</button>
       <div id="result" class="result-box" style="display:none;"></div>
     </div>
 
     <div class="card" id="historyCard" style="display:none;">
-      <label>آخر التقييمات المحفوظة</label>
+      <label>آخر التقييمات</label>
       <div id="historyList"></div>
     </div>
   </div>
 
   <script>
+    const apiInput = document.getElementById('apiKey');
+    const saveKeyCb = document.getElementById('saveKey');
+    const customStorageInput = document.getElementById('customStorage');
     const historyList = document.getElementById('historyList');
     const historyCard = document.getElementById('historyCard');
 
-    function toggleCustomModel() {
-      const isCustom = document.getElementById('model').value === 'custom';
-      document.getElementById('customModelBox').style.display = isCustom ? 'block' : 'none';
-    }
+    let selectedStorage = '128GB';
+    let uploadedImageBase64 = null;
+    let uploadedImageMime = null;
 
-    function applyNotesAdjustment(price, notes) {
-      const t = notes.toLowerCase();
-      let factor = 1;
-      const reasons = [];
-      if (/خط|خطوط|ليزر|بقعة|ظل|green line|pink line/.test(t)) { factor *= 0.72; reasons.push('ملاحظات شاشة/خطوط'); }
-      if (/بطارية متغيرة|مغير بطارية|battery/.test(t)) { factor *= 0.88; reasons.push('بطارية مستبدلة'); }
-      if (/face id|فيس ايدي|بصمة/.test(t)) { factor *= 0.78; reasons.push('عطل مستشعر/بصمة'); }
-      if (/خدش|خدوش|خبطة|فريم/.test(t)) { factor *= 0.95; reasons.push('خدوش خارجية'); }
-      return { adjusted: price * factor, reasons };
+    const savedKey = localStorage.getItem('qayemli_gemini_key');
+    if (savedKey) apiInput.value = savedKey;
+
+    document.querySelectorAll('.storage-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.storage-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedStorage = btn.dataset.val;
+        customStorageInput.style.display = selectedStorage === 'custom' ? 'block' : 'none';
+      });
+    });
+
+    function handleImageChange(event) {
+      const file = event.target.files?.[0];
+      const previewBox = document.getElementById('previewBox');
+      const previewImg = document.getElementById('previewImg');
+
+      if (!file) {
+        uploadedImageBase64 = null;
+        uploadedImageMime = null;
+        previewBox.style.display = 'none';
+        return;
+      }
+
+      uploadedImageMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = () => {
+        const resultStr = String(reader.result || '');
+        uploadedImageBase64 = resultStr.split(',')[1] || null;
+        previewImg.src = resultStr;
+        previewBox.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
     }
 
     function renderHistory() {
-      const items = JSON.parse(localStorage.getItem('qayemli_history') || '[]');
+      const items = JSON.parse(localStorage.getItem('qayemli_ai_history') || '[]');
       if (!items.length) return;
       historyCard.style.display = 'block';
       historyList.innerHTML = items.map(i => `<div class="history-item">${i}</div>`).join('');
     }
 
-    async function evaluatePhone() {
+    async function evaluateWithAI() {
       const btn = document.getElementById('calcBtn');
       const resultDiv = document.getElementById('result');
-      const modelSelect = document.getElementById('model');
-      const isCustom = modelSelect.value === 'custom';
-
-      const customName = document.getElementById('customName').value.trim();
-      const customBase = Number(document.getElementById('customBasePrice').value);
-      const modelName = isCustom ? (customName || 'موديل مخصص') : modelSelect.options[modelSelect.selectedIndex].text;
-      let price = isCustom ? (customBase > 0 ? customBase : 20000) : Number(modelSelect.value);
-
+      const modelName = document.getElementById('modelName').value.trim();
+      const storage = selectedStorage === 'custom'
+        ? (customStorageInput.value.trim() || 'مساحة غير محددة')
+        : selectedStorage;
+      const taxStatus = document.getElementById('taxStatus').value;
       const battery = Number(document.getElementById('battery').value);
       const opened = document.getElementById('opened').checked;
       const cracked = document.getElementById('cracked').checked;
       const hasBox = document.getElementById('box').checked;
       const notes = document.getElementById('conditionNotes').value.trim();
-      const apiKey = document.getElementById('apiKey').value.trim();
+      const apiKey = apiInput.value.trim();
 
-      if (battery < 80) price *= 0.82;
-      else if (battery < 88) price *= 0.92;
-      if (opened) price *= 0.80;
-      if (cracked) price *= 0.65;
-      if (!hasBox) price *= 0.94;
+      if (!modelName) {
+        resultDiv.style.display = 'block';
+        resultDiv.textContent = 'اكتب اسم الموديل أولاً.';
+        return;
+      }
+      if (!apiKey) {
+        resultDiv.style.display = 'block';
+        resultDiv.textContent = 'أدخل مفتاح Gemini API أولاً.';
+        return;
+      }
 
-      const noteAdjust = applyNotesAdjustment(price, notes);
-      price = noteAdjust.adjusted;
-
-      const est = Math.round(price / 500) * 500;
-      const minP = Math.round((est * 0.93) / 500) * 500;
-      const maxP = Math.round((est * 1.07) / 500) * 500;
+      if (saveKeyCb.checked) localStorage.setItem('qayemli_gemini_key', apiKey);
+      else localStorage.removeItem('qayemli_gemini_key');
 
       btn.disabled = true;
-      btn.textContent = 'جاري التقييم...';
+      btn.textContent = 'جاري التحليل بالذكاء الاصطناعي...';
+      resultDiv.style.display = 'none';
 
-      let note = noteAdjust.reasons.length
-        ? `تم الخصم تقديرياً بسبب: ${noteAdjust.reasons.join('، ')}.`
-        : 'تم الحساب بناءً على متوسط أسعار السوق المصري وحالة الجهاز.';
+      const prompt = [
+        'أنت خبير تسعير موبايلات مستعملة في السوق المصري.',
+        'قيّم الجهاز التالي بناءً على معرفتك بالسوق المصري والصورة المرفقة (إن وجدت) بدون جداول أسعار ثابتة:',
+        `الموديل: ${modelName}`,
+        `المساحة: ${storage}`,
+        `الموقف الضريبي/الحالة: ${taxStatus}`,
+        `صحة البطارية: ${battery}%`,
+        `تم فتحه للصيانة: ${opened ? 'نعم' : 'لا'}`,
+        `كسر/شرخ شاشة: ${cracked ? 'نعم' : 'لا'}`,
+        `العلبة والشاحن: ${hasBox ? 'متوفر' : 'غير متوفر'}`,
+        `شرح الحالة: ${notes || 'لا يوجد'}`,
+        'أرجع النتيجة بالعربية بهذا الشكل:',
+        'السطر الأول: النطاق السعري التقديري بالجنيه المصري (مثال: 24,000 - 27,500 ج.م)',
+        'ثم 3 نقاط مختصرة توضح ملاحظات الصورة/الحالة ونصيحة البيع أو الشراء.'
+      ].join('\n');
 
-      if (apiKey) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+      const parts = [{ text: prompt }];
+      if (uploadedImageBase64 && uploadedImageMime) {
+        parts.push({
+          inline_data: {
+            mime_type: uploadedImageMime,
+            data: uploadedImageBase64
+          }
+        });
+      }
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{
-                parts: [{
-                  text: `قيّم موبايل ${modelName} في السوق المصري. البطارية ${battery}%، فُتح للصيانة: ${opened ? 'نعم' : 'لا'}، كسر شاشة: ${cracked ? 'نعم' : 'لا'}، مشتملات كاملة: ${hasBox ? 'نعم' : 'لا'}، وصف إضافي: ${notes || 'لا يوجد'}. السعر المقترح ${est} ج.م. اكتب نصيحة قصيرة بالعربية في 3 نقاط.`
-                }]
-              }]
+              contents: [{ parts }]
             })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            note = data.candidates?.[0]?.content?.parts?.[0]?.text || note;
           }
-        } catch (e) {}
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || 'فشل الاتصال بـ Gemini API');
+        }
+
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'لم يتم استلام رد نصي.';
+        const lines = text.split('\n').filter(Boolean);
+        const firstLine = lines.shift() || '';
+        const bodyText = lines.join('\n');
+
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = `<div class="price-range">${firstLine}</div>${bodyText}`;
+
+        const items = JSON.parse(localStorage.getItem('qayemli_ai_history') || '[]');
+        items.unshift(`${modelName} (${storage}) • ${firstLine}`);
+        localStorage.setItem('qayemli_ai_history', JSON.stringify(items.slice(0, 8)));
+        renderHistory();
+      } catch (err) {
+        resultDiv.style.display = 'block';
+        resultDiv.textContent = `تعذر إتمام التقييم: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'قيّم بالذكاء الاصطناعي';
       }
-
-      resultDiv.style.display = 'block';
-      resultDiv.innerHTML = `<div class="price-range">${minP.toLocaleString()} - ${maxP.toLocaleString()} ج.م</div>${note}`;
-
-      const items = JSON.parse(localStorage.getItem('qayemli_history') || '[]');
-      items.unshift(`${modelName} • ${minP.toLocaleString()} - ${maxP.toLocaleString()} ج.م`);
-      localStorage.setItem('qayemli_history', JSON.stringify(items.slice(0, 8)));
-      renderHistory();
-
-      btn.disabled = false;
-      btn.textContent = 'احسب السعر الآن';
     }
 
     renderHistory();
